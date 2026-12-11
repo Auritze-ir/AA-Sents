@@ -80,8 +80,7 @@ body.idle .ctl{opacity:0;pointer-events:none}
 
 <!-- HAUTATZAILEA -->
 <section class="view pick" data-v="hasiera">
-  <h1>Zer erakutsi pareta honetan?</h1>
-  <p>Aukeratu bat. Ondoren pantaila osoa jarri (goiko eskuineko botoia). Kontrolak segundo batzuen buruan ezkutatzen dira.</p>
+  <h1>AA Sentsibilizazioa gela interaktiboan egin ahal izateko edukia</h1>
   <div class="sep">Mia Zelu</div>
   <div class="grid" id="g1"></div>
   <div class="sep">Postak 1–4</div>
@@ -141,9 +140,6 @@ body.idle .ctl{opacity:0;pointer-events:none}
    group "mia" = Mia Zelu atala · multi = 1–4 postak (zenbakia) */
 const POSTS = [
   { id:"mia",         group:"mia", ig:"https://www.instagram.com/p/DLxZAecuuSk/", user:"@miazelu", s:"Wimbledon" },
-  { id:"mia2",        group:"mia", ig:"https://www.instagram.com/p/DKPk3eKiIdF/", user:"@miazelu", s:"Posta" },
-  { id:"mia3",        group:"mia", ig:"https://www.instagram.com/p/DLVDvR4OaY1/", user:"@miazelu", s:"Posta" },
-  { id:"mia4",        group:"mia", ig:"https://www.instagram.com/p/DJJ4WIFip07/", user:"@miazelu", s:"Posta" },
   { id:"mia-short",   group:"mia", yt:"IX-OIAgMe9Q", vertical:true, user:"YouTube Short", s:"Bideoa (bertikala)" },
   { id:"mia-albistea",group:"mia", yt:"WNX0eu1DB04", user:"YouTube", s:"Albiste-bideoa" },
   { id:"aitana",      ig:"https://www.instagram.com/p/DcgyPGqlHis/",   user:"@fit_aitana",          multi:1 },
@@ -162,20 +158,18 @@ const SURVEYS = {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const ico=id=>`<svg class="ico"><use href="#${id}"/></svg>`;
 const MULTI=POSTS.filter(p=>p.multi).sort((a,b)=>a.multi-b.multi);
-const MIA_IG=POSTS.filter(p=>p.group==="mia" && p.ig);
 /* neurriak: Instagram embed-a 540×980 eskalatuta; YouTube zuzenean */
 const dims=p=>p.ig?[540,980]:p.vertical?[540,960]:[1600,900];
 
 /* hautatzailea */
 const tile=(go,n,h,s)=>`<button class="tile" data-go="${go}"><span class="n">${n}</span><span class="h">${h}</span><span class="s">${s}</span></button>`;
-$("#g1").innerHTML=POSTS.filter(p=>p.group==="mia").map(p=>tile(p.id, p.yt?ico("i-video"):"M", p.user, p.s)).join("")
-  + tile("mia-denak", ico("i-cols"), "Mia Zelu", "Lau postak batera");
+$("#g1").innerHTML=POSTS.filter(p=>p.group==="mia").map(p=>tile(p.id, p.yt?ico("i-video"):"M", p.user, p.s)).join("");
 $("#g2").innerHTML=MULTI.map(p=>tile(p.id, p.multi, p.user, p.ig.includes("/reel/")?"Reel":"Posta")).join("")
   + tile("denak", ico("i-cols"), "1 · 2 · 3 · 4", "Lau postak batera");
 
 const slot=(p,num)=>{
   const src=p.ig?`${p.ig}embed/`:`https://www.youtube-nocookie.com/embed/${p.yt}?rel=0&playsinline=1`;
-  return `<div class="slot" data-w="${dims(p)[0]}" data-h="${dims(p)[1]}" data-ig="${p.ig?1:""}">${num?`<span class="num">${num}</span>`:""}<iframe src="${src}" title="${p.user}" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe></div>`;
+  return `<div class="slot" data-w="${dims(p)[0]}" data-h="${dims(p)[1]}" data-ig="${p.ig?1:""}">${num?`<span class="num">${num}</span>`:""}<iframe src="${src}" title="${p.user}" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>`;
 };
 
 function fit(){
@@ -207,7 +201,6 @@ function route(){
   else if(v==="denak"){ view="denak"; $("#stAll").innerHTML=MULTI.map(x=>slot(x,x.multi)).join(""); }
   else if(v==="galdetegia" && SURVEYS[opt]){ view="galdetegia"; const q=SURVEYS[opt];
     $("#qTitle").textContent=q.title; $("#qr").innerHTML=q.qr; $("#qLink").href=q.url; }
-  else if(v==="mia-denak"){ view="denak"; $("#stAll").innerHTML=MIA_IG.map(x=>slot(x)).join(""); }
   $$(".view").forEach(s=>s.classList.toggle("on",s.dataset.v===view));
   cover(view!=="hasiera" && view!=="galdetegia" && opt==="estalia", label);
   fit(); wake();
