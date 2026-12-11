@@ -207,7 +207,10 @@ function route(){
 }
 addEventListener("hashchange",route);
 
-document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g) location.hash=g.dataset.go;});
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(!g) return;
+  /* hasierako lauzak pestaina berrian; gainerakoak (kontrolak) pestaina berean */
+  if(g.classList.contains("tile")) window.open(location.href.split("#")[0]+"#"+g.dataset.go,"_blank");
+  else location.hash=g.dataset.go;});
 $("#bFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
 $("#bReload").onclick=()=>$$(".view.on iframe").forEach(f=>{const s=f.src;f.src="about:blank";setTimeout(()=>f.src=s,60)});
 
