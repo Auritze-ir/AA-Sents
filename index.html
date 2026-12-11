@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="eu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AA · Paretak</title>
+<style>
+:root{--accent:#D6408A;--soft:#F6E4E4;--grey:#C6C6C6;--bg:#0e0e12}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:#fff;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;user-select:none;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.ico{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.view{position:fixed;inset:0;display:none}
+.view.on{display:block}
+
+/* hautatzailea (prestatzeko bakarrik) */
+.pick{padding:5vh 5vw;overflow:auto}
+.pick h1{font-size:clamp(26px,3vw,44px);margin-bottom:6px}
+.pick p{color:#aaa;font-size:18px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.tile{background:#1b1b22;border:2px solid #2c2c36;border-radius:22px;padding:26px 18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.tile:active,.tile:hover{border-color:var(--accent)}
+.tile .n{width:66px;height:66px;border-radius:50%;background:var(--accent);font-size:30px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.tile .n .ico{width:34px;height:34px}
+.tile .h{font-weight:700;font-size:20px}
+.tile .s{color:#999;font-size:15px}
+.tile .cv{margin-top:4px;font-size:14px;color:var(--accent);border:1.5px solid var(--accent);border-radius:999px;padding:6px 14px}
+.sep{margin:34px 0 14px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#888}
+
+/* bideo handia: iframe tamaina finkoan, pantailara eskalatua */
+.stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2vw;padding:2vh 2vw}
+.slot{position:relative;flex:none}
+.slot iframe{position:absolute;left:0;top:0;width:540px;height:980px;border:0;background:#fff;border-radius:14px;transform-origin:0 0}
+.num{position:absolute;left:-14px;top:-14px;z-index:2;width:64px;height:64px;border-radius:50%;background:var(--accent);
+  font-size:32px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+
+/* kontrolak: ezkutatu egiten dira geldirik daudenean */
+.ctl{position:fixed;right:18px;top:18px;display:flex;flex-direction:column;gap:12px;z-index:20;transition:opacity .5s}
+body.idle .ctl{opacity:0;pointer-events:none}
+.cb{width:62px;height:62px;border-radius:18px;background:rgba(30,30,38,.85);border:2px solid #3a3a46;display:flex;align-items:center;justify-content:center}
+.cb:active{background:var(--accent)}
+
+/* estalkia: bideoa ezkutatuta, ukitu arte */
+.cover{position:fixed;inset:0;z-index:15;background:var(--bg);display:none;align-items:center;justify-content:center;flex-direction:column;gap:3vh;cursor:pointer}
+.cover.on{display:flex}
+.cover svg.deco{position:absolute;inset:0;width:100%;height:100%}
+.ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s ease forwards;animation-delay:var(--d)}
+.dot{opacity:0;animation:pop .6s ease forwards;animation-delay:var(--d)}
+.pulse{transform-origin:center;transform-box:fill-box;animation:pulse 2.6s ease-in-out infinite;animation-delay:var(--d)}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{to{opacity:1}}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.25}50%{transform:scale(1.8);opacity:0}}
+.cover .big{position:relative;font-size:min(34vh,30vw);font-weight:900;line-height:1;color:var(--accent);animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.06)}}
+.cover .hint{position:relative;color:#777;font-size:20px;letter-spacing:.1em;text-transform:uppercase}
+.flash{position:fixed;inset:0;background:#fff;z-index:30;pointer-events:none;opacity:0}
+.flash.go{animation:flash .5s ease}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-reload" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M2 2l20 20"/></symbol>
+  <symbol id="i-cols" viewBox="0 0 24 24"><rect x="3" y="3" width="4" height="18" rx="1"/><rect x="10" y="3" width="4" height="18" rx="1"/><rect x="17" y="3" width="4" height="18" rx="1"/></symbol>
+</svg>
+
+<!-- HAUTATZAILEA -->
+<section class="view pick" data-v="hasiera">
+  <h1>Zer erakutsi pareta honetan?</h1>
+  <p>Aukeratu bat. Ondoren pantaila osoa jarri (goiko eskuineko botoia). Kontrolak segundo batzuen buruan ezkutatzen dira.</p>
+  <div class="grid" id="g1"></div>
+  <div class="sep">Estalita hasi · ukitu arte ez da ikusten</div>
+  <div class="grid" id="g2"></div>
+</section>
+
+<!-- BIDEO BAT -->
+<section class="view" data-v="bat"><div class="stage" id="stOne"></div></section>
+
+<!-- GUZTIAK BATERA -->
+<section class="view" data-v="denak"><div class="stage" id="stAll"></div></section>
+
+<div class="cover" id="cover">
+  <svg class="deco" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path class="ln" pathLength="1" style="--d:.1s" d="M0 300h120a50 50 0 0 1 50 50v250a50 50 0 0 0 50 50h60" stroke="#3a3a46" stroke-width="1.6" fill="none"/>
+    <path class="ln" pathLength="1" style="--d:.4s" d="M1600 160h-140a60 60 0 0 0-60 60v120" stroke="#3a3a46" stroke-width="1.6" fill="none"/>
+    <path class="ln" pathLength="1" style="--d:.4s" d="M240 900V760a60 60 0 0 1 60-60h140a60 60 0 0 0 60-60V470" stroke="#D6408A" stroke-width="1.8" fill="none"/>
+    <path class="ln" pathLength="1" style="--d:.75s" d="M1100 0v110a70 70 0 0 0 70 70h140a70 70 0 0 1 70 70v80" stroke="#D6408A" stroke-width="1.8" fill="none"/>
+    <path class="ln" pathLength="1" style="--d:1.1s" d="M1600 700h-160a60 60 0 0 0-60 60v140" stroke="#D6408A" stroke-width="1.8" fill="none"/>
+    <circle class="pulse" style="--d:1.6s" cx="500" cy="470" r="34" fill="#D6408A"/>
+    <circle class="pulse" style="--d:2.2s" cx="1380" cy="330" r="34" fill="#D6408A"/>
+    <circle class="dot" style="--d:1.4s" cx="500" cy="470" r="7" fill="#D6408A"/>
+    <circle class="dot" style="--d:1.7s" cx="1380" cy="330" r="7" fill="#D6408A"/>
+    <circle class="dot" style="--d:1.9s" cx="1380" cy="760" r="7" fill="#D6408A"/>
+    <circle class="dot" style="--d:1.2s" cx="120" cy="300" r="6" fill="#3a3a46"/>
+  </svg>
+  <div class="big" id="coverTxt">?</div>
+  <div class="hint">Ukitu</div>
+</div>
+<div class="flash" id="flash"></div>
+
+<div class="ctl">
+  <button class="cb" data-go="hasiera" aria-label="Aukeratu" title="Aukeratu"><svg class="ico"><use href="#i-grid"/></svg></button>
+  <button class="cb" id="bFull" aria-label="Pantaila osoa" title="Pantaila osoa"><svg class="ico"><use href="#i-full"/></svg></button>
+  <button class="cb" id="bReload" aria-label="Kargatu berriro" title="Kargatu berriro"><svg class="ico"><use href="#i-reload"/></svg></button>
+  <button class="cb" id="bCover" aria-label="Estali" title="Estali"><svg class="ico"><use href="#i-eyeoff"/></svg></button>
+</div>
+
+<script>
+/* ===== BIDEOAK: hemen gehitu/aldatu ===== */
+const POSTS = [
+  { id:"mia",         url:"https://www.instagram.com/p/DLxZAecuuSk/",   user:"@miazelu" },
+  { id:"aitana",      url:"https://www.instagram.com/p/DcgyPGqlHis/",   user:"@fit_aitana",          multi:1 },
+  { id:"mateo",       url:"https://www.instagram.com/reel/Df_UfYTCcNr/",user:"@mateo.rodriguez.usa", multi:2 },
+  { id:"boohoo",      url:"https://www.instagram.com/reel/Df5APv0xOdc/",user:"@boohoo",              multi:3 },
+  { id:"astigarraga", url:"https://www.instagram.com/p/DZe7VE7DiGb/",   user:"@astigarragakoudala",  multi:4 }
+];
+/* ======================================== */
+const W=540, H=980;   /* Instagram embed-aren neurria; pantailara eskalatzen da */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ico=id=>`<svg class="ico"><use href="#${id}"/></svg>`;
+const MULTI=POSTS.filter(p=>p.multi).sort((a,b)=>a.multi-b.multi);
+
+/* hautatzailea */
+const tile=(go,n,h,s,cv)=>`<button class="tile" data-go="${go}"><span class="n">${n}</span><span class="h">${h}</span><span class="s">${s}</span>${cv?'<span class="cv">estalita</span>':""}</button>`;
+const tiles=cv=>POSTS.map(p=>tile(`${p.id}${cv?"/estalia":""}`, p.multi||"★", p.user, p.url.includes("/reel/")?"Reel":"Posta", cv)).join("")
+  + tile(`denak${cv?"/estalia":""}`, ico("i-cols"), "1 · 2 · 3 · 4", "Lau postak batera", cv);
+$("#g1").innerHTML=tiles(false); $("#g2").innerHTML=tiles(true);
+
+const slot=(p,num)=>`<div class="slot">${num?`<span class="num">${num}</span>`:""}<iframe src="${p.url}embed/" title="Instagram: ${p.user}" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen"></iframe></div>`;
+
+function fit(){
+  const v=$(".view.on .stage"); if(!v) return;
+  const slots=[...v.querySelectorAll(".slot")]; if(!slots.length) return;
+  const n=slots.length, gap=innerWidth*0.02*(n-1)+innerWidth*0.04;
+  const s=Math.min((innerHeight*0.96)/H, (innerWidth-gap)/(W*n));
+  slots.forEach(el=>{el.style.width=W*s+"px";el.style.height=H*s+"px";el.querySelector("iframe").style.transform=`scale(${s})`});
+}
+addEventListener("resize",fit);
+
+/* estalkia */
+function cover(on,label="?"){ $("#coverTxt").innerHTML=label; $("#cover").classList.toggle("on",on); }
+$("#cover").onclick=()=>{ cover(false); const f=$("#flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
+$("#bCover").onclick=()=>cover(true, $(".view.on")?.dataset.v==="bat" ? ($("#stOne .num")?.textContent||"?") : "?");
+
+/* bideratzailea: #mia  #aitana/estalia  #denak  #denak/estalia */
+function route(){
+  const [v,opt]=(location.hash.slice(1)||"hasiera").split("/");
+  const p=POSTS.find(x=>x.id===v);
+  $("#stOne").innerHTML=""; $("#stAll").innerHTML="";       /* bideoak gelditu */
+  let view="hasiera", label="?";
+  if(p){ view="bat"; $("#stOne").innerHTML=slot(p,p.multi); label=p.multi||"?"; }
+  else if(v==="denak"){ view="denak"; $("#stAll").innerHTML=MULTI.map(x=>slot(x,x.multi)).join(""); }
+  $$(".view").forEach(s=>s.classList.toggle("on",s.dataset.v===view));
+  cover(view!=="hasiera" && opt==="estalia", label);
+  fit(); wake();
+}
+addEventListener("hashchange",route);
+
+document.addEventListener("click",e=>{const g=e.target.closest("[data-go]"); if(g) location.hash=g.dataset.go;});
+$("#bFull").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+$("#bReload").onclick=()=>$$(".view.on iframe").forEach(f=>{const s=f.src;f.src="about:blank";setTimeout(()=>f.src=s,60)});
+
+/* kontrolak ezkutatu 4 s geldirik */
+let idleT; function wake(){ document.body.classList.remove("idle"); clearTimeout(idleT);
+  if($(".view.on")?.dataset.v!=="hasiera") idleT=setTimeout(()=>document.body.classList.add("idle"),4000); }
+["pointermove","pointerdown","keydown"].forEach(ev=>addEventListener(ev,wake));
+/* iframe barruko ukituek ez dute gertaerarik bidaltzen: izkinan ukituz kontrolak itzultzen dira */
+addEventListener("blur",()=>setTimeout(()=>{ if(document.activeElement?.tagName==="IFRAME"){ window.focus(); wake(); } },0));
+
+route();
+</script>
+</body>
+</html>
