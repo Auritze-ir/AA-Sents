@@ -169,7 +169,7 @@ $("#g2").innerHTML=MULTI.map(p=>tile(p.id, p.multi, p.user, p.ig.includes("/reel
 
 const slot=(p,num)=>{
   const src=p.ig?`${p.ig}embed/`:`https://www.youtube-nocookie.com/embed/${p.yt}?rel=0&playsinline=1`;
-  return `<div class="slot" data-w="${dims(p)[0]}" data-h="${dims(p)[1]}" data-ig="${p.ig?1:""}">${num?`<span class="num">${num}</span>`:""}<iframe src="${src}" title="${p.user}" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation"></iframe></div>`;
+  return `<div class="slot" data-w="${dims(p)[0]}" data-h="${dims(p)[1]}" data-ig="${p.ig?1:""}">${num?`<span class="num">${num}</span>`:""}<iframe src="${src}" title="${p.user}" allowtransparency="true" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"></iframe></div>`;
 };
 
 function fit(){
